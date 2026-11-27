@@ -1,1 +1,5 @@
-Copy all files from this ZIP into the existing website folder. Replace matching files. Keep all existing media files. Keep CNAME in the root with index.html. New About images are included. No subfolders are needed.
+Copy the FILES inside this ZIP into your existing website folder. Replace matching files. Keep all existing photos, videos, fonts, and logos. Do not replace the entire folder.
+
+Include both about-*-900.jpg files and about-filming.png. The PNG is the original Tatum share-preview image. Keep CNAME next to index.html. No subfolders are needed.
+
+v48: Preloaded View Vault page revealed during the final zoom. Shared slow counter schedule. Back/forward navigation and video resume. Small dots in the banner.

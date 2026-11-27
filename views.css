@@ -33,3 +33,5 @@ a.gondola{text-decoration:none}
 .views-page .views-copy{font-size:var(--body-size);font-weight:var(--body-weight);line-height:var(--body-leading);letter-spacing:var(--body-tracking)}
 
 .views-page .views-copy{color:#ccc}
+
+.vault-marquee-track span{display:flex;align-items:center;gap:26px}.vault-marquee-track span::after{content:"";width:3px;height:3px;border-radius:50%;background:currentColor;flex:none}

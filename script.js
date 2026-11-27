@@ -78,13 +78,13 @@ document.addEventListener('DOMContentLoaded',()=>{
  const baseline=()=>base+Math.max(0,Math.floor((Date.now()-epoch)/day))*100;
  const read=()=>{try{const v=JSON.parse(localStorage.getItem(key));if(v&&Number.isSafeInteger(v.total)&&Number.isFinite(v.next)&&Number.isSafeInteger(v.stage))return v}catch(_){}return memory||{total:baseline(),daily:baseline(),next:Date.now()+1700,stage:0}};
  const write=v=>{memory=v;try{localStorage.setItem(key,JSON.stringify(v))}catch(_){}};
- let state=read();state.total+=Math.max(0,baseline()-(state.daily||baseline()));state.daily=baseline();write(state);
+ let state=read();if(state.scheduleVersion!==48){state.scheduleVersion=48;state.next=Date.now()+1700;state.stage=0}state.total+=Math.max(0,baseline()-(state.daily||baseline()));state.daily=baseline();write(state);
  let digits=String(state.total).length,strips=buildOdometer(el,digits);
  const display=(value,animate)=>{if(value===shown)return;if(String(value).length!==digits){digits=String(value).length;strips=buildOdometer(el,digits)}setOdometerValue(strips,value,digits,animate&&!reduced.matches);shown=value;el.setAttribute('aria-label',value.toLocaleString('en-US')+' client-generated views')};
  display(state.total,false);
- const visible=()=>!document.hidden&&!document.body.classList.contains('vault-transfer')&&!document.querySelector('.site-intro');
- const advance=()=>{if(!active||!visible())return;const v=read(),daily=baseline();v.total+=Math.max(0,daily-(v.daily||daily));v.daily=daily;if(Date.now()>=v.next){v.total+=v.stage<2?2:1+(v.stage%3);v.stage++;v.next=Date.now()+(v.stage===1?5500:10000+(v.stage*1379)%5001)}write(v);display(v.total,true)};
- const poll=()=>{clearTimeout(timer);if(!active)return;if(navigator.locks?.request)navigator.locks.request(key,{ifAvailable:true},lock=>{if(lock)advance()}).catch(()=>advance());else advance();timer=setTimeout(poll,200)};
+ const visible=()=>!document.hidden&&!document.body.classList.contains('vault-transfer')&&!document.body.classList.contains('vault-host-active')&&!document.querySelector('.site-intro');
+ const advance=()=>{if(!active||!visible())return;const v=read(),daily=baseline();v.total+=Math.max(0,daily-(v.daily||daily));v.daily=daily;if(Date.now()>=v.next){v.total+=1;v.stage++;v.next=Date.now()+(v.stage===1?6000:90000+(v.stage*1379)%60001)}write(v);display(v.total,true)};
+ const poll=()=>{clearTimeout(timer);if(!active)return;if(navigator.locks?.request)navigator.locks.request(key,{ifAvailable:true},lock=>{if(lock)advance()}).catch(()=>advance());else advance();timer=setTimeout(poll,1000)};
  window.addEventListener('storage',e=>{if(e.key===key&&visible())display(read().total,true)});
  window.addEventListener('pagehide',()=>{active=false;clearTimeout(timer)});
  window.addEventListener('pageshow',()=>{active=true;poll()});
@@ -201,34 +201,29 @@ document.addEventListener('DOMContentLoaded', () => {
   matchOriginalSpeed();
 });
 
-// Start the decorative reel as soon as mobile browsers allow muted inline video.
-(() => {
-  const video = document.querySelector('.hero-video');
-  if (!video) return;
-  video.defaultMuted = true;
-  video.muted = true;
-  video.playsInline = true;
-  let pending = false;
-  const start = () => {
-    const rect = video.getBoundingClientRect();
-    if (document.hidden || !video.paused || pending || rect.bottom <= 0 || rect.top >= innerHeight) return;
-    video.muted = true;
-    const attempt = video.play();
-    if (attempt) {
-      pending = true;
-      attempt.catch(() => { /* Autoplay can be blocked by device power/data settings. */ })
-        .finally(() => { pending = false; });
-    }
-  };
-  video.addEventListener('loadeddata', start);
-  video.addEventListener('canplay', start);
-  window.addEventListener('pageshow', start);
-  document.addEventListener('visibilitychange', start);
-  // A real interaction can release autoplay restrictions; never intercept scrolling or taps.
-  video.addEventListener('click', start);
-  start();
+// One playback controller handles page restore, mobile interruptions and return from the vault.
+(()=>{
+ const video=document.querySelector('.hero-video');if(!video)return;
+ let pending=false,lastTime=-1,stalls=0,recovering=false,watch;
+ video.defaultMuted=true;video.muted=true;video.playsInline=true;
+ const visible=()=>{const r=video.getBoundingClientRect();return !document.hidden&&!document.body.classList.contains('vault-host-active')&&r.bottom>0&&r.top<innerHeight};
+ function play(){if(!visible()||pending)return;video.muted=true;const p=video.play();if(p?.then){pending=true;p.catch(()=>{}).finally(()=>pending=false)}}
+ function restore(){pending=false;lastTime=-1;stalls=0;if(!visible())return;video.pause();play();}
+ function monitor(){clearTimeout(watch);if(visible()){
+  if(video.paused)play();
+  if(!video.paused&&video.readyState>=2&&Math.abs(video.currentTime-lastTime)<.01)stalls++;else stalls=0;
+  lastTime=video.currentTime;
+  if(stalls===2)restore();
+ }watch=setTimeout(monitor,2000)}
+ video.addEventListener('canplay',play);video.addEventListener('loadeddata',play);
+ window.addEventListener('pageshow',()=>{restore();monitor()});
+ window.addEventListener('pagehide',()=>clearTimeout(watch));
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){restore();monitor()}});
+ document.addEventListener('vault:home',()=>{restore();monitor()});
+ document.addEventListener('pointerdown',play,{passive:true});document.addEventListener('touchend',play,{passive:true});
+ if('IntersectionObserver'in window)new IntersectionObserver(entries=>{if(entries[0].isIntersecting)play()},{threshold:.05}).observe(video);
+ play();monitor();
 })();
-
 
 // Transform-based intro. Start after the mark decodes; fade text sooner.
 (() => {
@@ -246,28 +241,59 @@ document.addEventListener('DOMContentLoaded', () => {
 // Decorative grid placement never changes project tile layout or observers.
 (()=>{const work=document.querySelector('.home-page #work');if(!work)return;let frame;function place(){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{const page=document.documentElement.scrollHeight,top=work.getBoundingClientRect().top+scrollY;work.style.setProperty('--home-grid-start',Math.max(0,page*.48-top)+'px')})}window.addEventListener('resize',place);window.addEventListener('load',place);place()})();
 
-// Render the entrance over the current page before navigating, avoiding a page flash.
+// The destination renders in its own document behind the canvas, before the zoom ends.
 (()=>{
- const reduced=matchMedia('(prefers-reduced-motion:reduce)');let busy=false;
- let engineReady;
- function prepareEngine(){if(!engineReady)engineReady=new Promise((resolve,reject)=>{if(window.startVaultScene){resolve();return}const script=document.createElement('script');script.src='vault-engine.js?v=47';script.onload=resolve;script.onerror=reject;document.body.append(script)});return engineReady;}
- // Fetch and parse before the tap; do not compete with the initial hero download.
- const entry=document.querySelector('a.nav-stats');
- if(entry&&!reduced.matches){const warm=()=>prepareEngine().catch(()=>{});entry.addEventListener('pointerenter',warm,{once:true});entry.addEventListener('touchstart',warm,{once:true,passive:true});window.addEventListener('load',()=>{if('requestIdleCallback'in window)requestIdleCallback(warm,{timeout:1500});else setTimeout(warm,350)},{once:true});}
-
+ const reduced=matchMedia('(prefers-reduced-motion:reduce)');
  const isVault=document.body.classList.contains('views-page');
- const clean=()=>{document.querySelectorAll('.vault-live').forEach(e=>e.remove());document.body.classList.remove('vault-transfer','running');busy=false};
- window.addEventListener('pageshow',e=>{if(e.persisted)clean()});
- function ready(){clean();document.querySelector('.views-stat-float')?.classList.add('float-enabled');document.dispatchEvent(new Event('vault:ready'))}
- function run(destination){if(busy)return;busy=true;if(destination)fetch(destination,{credentials:'same-origin'}).catch(()=>{});document.body.classList.add('vault-transfer');
- const layer=document.createElement('div');layer.className='door-scene vault-live vault-preparing';layer.innerHTML='<canvas aria-hidden="true"></canvas><div class="controls"><p id="status" hidden></p><button id="enter" tabindex="-1">THE VIEW VAULT</button></div><button id="skip" hidden></button><button id="replay" hidden></button><div id="curtain"></div>';document.body.append(layer);
- let completed=false,deadline;
- const complete=()=>{if(completed)return;completed=true;clearTimeout(deadline);document.removeEventListener('vault-complete',complete);if(destination){try{sessionStorage.setItem('vault-arrival',String(Date.now()))}catch(_){}location.assign(destination);return}layer.classList.add('vault-exit');setTimeout(ready,200)};
- document.addEventListener('vault-complete',complete,{once:true});prepareEngine().then(()=>{if(!completed)window.startVaultScene()}).catch(complete);deadline=setTimeout(complete,6000);
+ const embedded=isVault&&window.parent!==window&&new URLSearchParams(location.search).has('vault-embed');
+ let busy=false,engineReady,prepared,frame,scene,homeScroll=0,homeTitle=document.title;
+ const sourceUrl=new URL('views.html',location.href);
+ const markReady=()=>{document.body.classList.remove('vault-transfer','running');document.querySelector('.views-stat-float')?.classList.add('float-enabled');document.dispatchEvent(new Event('vault:ready'))};
+ if(embedded){
+  document.body.classList.add('vault-transfer');
+  document.querySelectorAll('a:not([target])').forEach(a=>a.target='_top');
+  document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const u=new URL(a.href,location.href);if(u.origin===location.origin&&/\/(index.html)?$/.test(u.pathname)){e.preventDefault();parent.postMessage({type:'vault-home',hash:u.hash},location.origin)}});
+  window.revealVaultPage=markReady;
+  window.vaultPagePrepared=Promise.allSettled([
+   document.fonts.load('800 18px "owners-wide"'),document.fonts.load('400 16px "owners-wide"'),
+   ...[...document.querySelectorAll('.tile img')].slice(0,4).map(img=>img.decode().catch(()=>{}))
+  ]);
+  return;
  }
- if(isVault){let arrived=false;try{arrived=Date.now()-Number(sessionStorage.getItem('vault-arrival'))<15000;sessionStorage.removeItem('vault-arrival')}catch(_){}if(arrived||reduced.matches)ready();else run();}
- else document.querySelector('a.nav-stats')?.addEventListener('click',e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||reduced.matches)return;e.preventDefault();run(e.currentTarget.href)});
+ function prepareEngine(){if(!engineReady)engineReady=new Promise((resolve,reject)=>{if(window.startVaultScene){resolve();return}const script=document.createElement('script');script.src='vault-engine.js?v=48';script.onload=resolve;script.onerror=()=>{engineReady=null;reject(new Error('Vault engine unavailable'))};document.body.append(script)});return engineReady}
+ function preparePage(){if(prepared)return prepared;
+  frame=document.createElement('iframe');frame.className='vault-page-frame';frame.title='The View Vault';frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;frame.inert=true;
+  prepared=new Promise((resolve,reject)=>{frame.onload=async()=>{try{if(!frame.contentDocument.body.classList.contains('views-page'))throw Error('Page unavailable');await frame.contentWindow.vaultPagePrepared;resolve(frame)}catch(e){reject(e)}};frame.onerror=reject});
+  const url=new URL(sourceUrl);url.searchParams.set('vault-embed','1');frame.src=url.href;document.body.append(frame);return prepared;
+ }
+ function setHomeInert(value){[...document.body.children].forEach(el=>{if(el!==frame&&el!==scene&&el.tagName!=='SCRIPT')el.inert=value})}
+ function showPage(){frame.classList.add('is-visible');frame.removeAttribute('aria-hidden');frame.tabIndex=0;frame.inert=false;document.body.classList.add('vault-host-active');document.querySelector('.hero-video')?.pause();setHomeInert(true)}
+ function revealPage(){showPage();frame.contentWindow.revealVaultPage?.();document.title='The View Vault | Jack Applegate';}
+ function returnHome(hash=''){
+  scene?.remove();scene=null;frame?.remove();frame=null;prepared=null;busy=false;
+  document.body.classList.remove('vault-host-active','vault-transfer','running');setHomeInert(false);document.title=homeTitle;
+  window.scrollTo(0,homeScroll);if(hash==='#work')document.getElementById('work')?.scrollIntoView();
+  document.dispatchEvent(new Event('vault:home'));document.dispatchEvent(new Event('vault:ready'));
+  document.querySelector('a.nav-stats')?.focus({preventScroll:true});
+ }
+ window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==frame?.contentWindow||e.data?.type!=='vault-home')return;const hash=e.data.hash;window.addEventListener('popstate',()=>{if(hash==='#work')document.getElementById('work')?.scrollIntoView()},{once:true});history.back()});
+ window.addEventListener('popstate',e=>{if(e.state?.vaultView){preparePage().then(revealPage).catch(()=>location.reload())}else if(frame||busy)returnHome()});
+ window.addEventListener('pageshow',e=>{if(e.persisted&&history.state?.vaultView&&frame)revealPage();else if(e.persisted&&busy)returnHome()});
+ async function run(destination){if(busy)return;busy=true;homeScroll=scrollY;document.body.classList.add('vault-transfer');
+  const pageReady=destination?preparePage():Promise.allSettled([document.fonts.load('800 18px "owners-wide"'),document.fonts.load('400 16px "owners-wide"')]);
+  scene=document.createElement('div');scene.className='door-scene vault-live vault-preparing';scene.innerHTML='<canvas aria-hidden="true"></canvas><div class="controls"><p id="status" hidden></p><button id="enter" tabindex="-1">THE VIEW VAULT</button></div><button id="skip" hidden></button><button id="replay" hidden></button><div id="curtain"></div>';document.body.append(scene);
+  const layer=scene;let completed=false,revealed=false,deadline;
+  const reveal=()=>{if(revealed)return;revealed=true;if(destination){revealPage();if(!history.state?.vaultView)history.pushState({vaultView:true},'',sourceUrl.pathname)}else markReady();layer.classList.add('vault-exit')};
+  const complete=()=>{if(completed)return;completed=true;clearTimeout(deadline);document.removeEventListener('vault-reveal',reveal);document.removeEventListener('vault-complete',complete);pageReady.then(()=>{reveal();setTimeout(()=>{layer.remove();if(scene===layer)scene=null;busy=false;document.body.classList.remove('vault-transfer','running');if(destination)frame?.contentWindow.focus()},650)}).catch(()=>{layer.remove();returnHome();if(destination)location.assign(destination);else markReady()})};
+  document.addEventListener('vault-reveal',reveal,{once:true});document.addEventListener('vault-complete',complete,{once:true});
+  pageReady.then(()=>{layer.dataset.pageReady='true'}).catch(()=>{complete()});
+  prepareEngine().then(()=>{if(!completed)window.startVaultScene()}).catch(complete);deadline=setTimeout(complete,8000);
+ }
+ if(isVault){if(reduced.matches)markReady();else run();}
+ else{const entry=document.querySelector('a.nav-stats');if(!entry)return;
+  const warm=()=>{prepareEngine().catch(()=>{});preparePage().catch(()=>{frame?.remove();frame=null;prepared=null})};
+  entry.addEventListener('pointerenter',warm,{once:true});entry.addEventListener('touchstart',warm,{once:true,passive:true});
+  window.addEventListener('load',()=>{if('requestIdleCallback'in window)requestIdleCallback(warm,{timeout:1800});else setTimeout(warm,500)},{once:true});
+  entry.addEventListener('click',e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||reduced.matches)return;e.preventDefault();run(e.currentTarget.href)});
+ }
 })();
-
-// Safari and Chromium may restore a paused video frame from the back-forward cache.
-(()=>{const video=document.querySelector('.hero-video');if(!video)return;function resume(force=false){if(document.hidden)return;video.muted=true;video.defaultMuted=true;video.playsInline=true;if(force)video.pause();const p=video.play();if(p?.catch)p.catch(()=>{});}window.addEventListener('pageshow',e=>resume(e.persisted));document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume()});video.addEventListener('canplay',()=>resume());})();
