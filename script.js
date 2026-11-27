@@ -70,87 +70,25 @@ function setOdometerValue(strips, value, digitCount, animate) {
   });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  const counterEl = document.getElementById('counter');
-  if (!counterEl) return;
-
-  const target = 96237156;
-  const storageKey = 'jack-applegate-view-count';
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const readSaved = () => {
-    let value = 0;
-    for (const type of ['localStorage', 'sessionStorage']) {
-      try {
-        const saved = Number(window[type].getItem(storageKey));
-        if (Number.isSafeInteger(saved) && saved >= target) value = Math.max(value, saved);
-      } catch (_) { /* Storage may be unavailable in restricted browsing. */ }
-    }
-    return value;
-  };
-  // The total persists across visits; the entrance is once per tab session.
-  const entranceKey = 'jack-applegate-counter-entered';
-  let hasEntered = false;
-  try {
-    hasEntered = sessionStorage.getItem(entranceKey) === 'yes';
-    sessionStorage.setItem(entranceKey, 'yes');
-  } catch (_) { /* Keep the initial animation when storage is unavailable. */ }
-  const saved = readSaved();
-  let current = Math.max(target, saved);
-  let digitCount = String(current).length;
-  let strips = buildOdometer(counterEl, digitCount);
-  let timer, frame;
-  const save = () => {
-    for (const type of ['localStorage', 'sessionStorage']) {
-      try { window[type].setItem(storageKey, String(current)); } catch (_) {}
-    }
-  };
-  const display = (animate = false) => {
-    if (String(current).length !== digitCount) {
-      digitCount = String(current).length;
-      strips = buildOdometer(counterEl, digitCount);
-    }
-    setOdometerValue(strips, current, digitCount, animate && !reducedMotion.matches);
-    counterEl.setAttribute('aria-label', `${current.toLocaleString('en-US')} client-generated views`);
-  };
-  const tick = (delay = 9000 + Math.random() * 6000) => {
-    clearTimeout(timer);
-    if (reducedMotion.matches) return;
-    timer = setTimeout(() => {
-      current = Math.max(current, readSaved()) + 1 + Math.floor(Math.random() * 4);
-      save(); display(true); tick();
-    }, delay);
-  };
-  // Reserve the final starting value immediately, including early departures.
-  save();
-  if (hasEntered || reducedMotion.matches) {
-    display(); tick();
-  } else {
-    const start = performance.now();
-    const ramp = now => {
-      const progress = Math.min((now - start) / 1300, 1);
-      const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
-      setOdometerValue(strips, Math.floor(eased * current), digitCount, false);
-      if (progress < 1) frame = requestAnimationFrame(ramp);
-      else { display(); tick(1000); }
-    };
-    frame = requestAnimationFrame(ramp);
-  }
-  window.addEventListener('pagehide', () => {
-    cancelAnimationFrame(frame); clearTimeout(timer);
-    current = Math.max(current, readSaved()); save();
-  });
-  window.addEventListener('pageshow', event => {
-    if (!event.persisted) return;
-    cancelAnimationFrame(frame);
-    current = Math.max(current, readSaved()); save(); display(); tick();
-  });
-  window.addEventListener('storage', event => {
-    if (event.key !== storageKey) return;
-    cancelAnimationFrame(frame);
-    current = Math.max(current, readSaved()); display();
-  });
-
-
+// Calculated display, not an analytics feed. Daily baseline + browser-local activity.
+document.addEventListener('DOMContentLoaded',()=>{
+ const el=document.getElementById('counter');if(!el)return;
+ const key='jack-live-views-v2',base=96237156,epoch=Date.UTC(2026,10,27),day=86400000;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');let memory,shown,timer,active=true;
+ const baseline=()=>base+Math.max(0,Math.floor((Date.now()-epoch)/day))*100;
+ const read=()=>{try{const v=JSON.parse(localStorage.getItem(key));if(v&&Number.isSafeInteger(v.total)&&Number.isFinite(v.next)&&Number.isSafeInteger(v.stage))return v}catch(_){}return memory||{total:baseline(),daily:baseline(),next:Date.now()+1700,stage:0}};
+ const write=v=>{memory=v;try{localStorage.setItem(key,JSON.stringify(v))}catch(_){}};
+ let state=read();state.total+=Math.max(0,baseline()-(state.daily||baseline()));state.daily=baseline();write(state);
+ let digits=String(state.total).length,strips=buildOdometer(el,digits);
+ const display=(value,animate)=>{if(value===shown)return;if(String(value).length!==digits){digits=String(value).length;strips=buildOdometer(el,digits)}setOdometerValue(strips,value,digits,animate&&!reduced.matches);shown=value;el.setAttribute('aria-label',value.toLocaleString('en-US')+' client-generated views')};
+ display(state.total,false);
+ const visible=()=>!document.hidden&&!document.body.classList.contains('vault-transfer')&&!document.querySelector('.site-intro');
+ const advance=()=>{if(!active||!visible())return;const v=read(),daily=baseline();v.total+=Math.max(0,daily-(v.daily||daily));v.daily=daily;if(Date.now()>=v.next){v.total+=v.stage<2?2:1+(v.stage%3);v.stage++;v.next=Date.now()+(v.stage===1?5500:10000+(v.stage*1379)%5001)}write(v);display(v.total,true)};
+ const poll=()=>{clearTimeout(timer);if(!active)return;if(navigator.locks?.request)navigator.locks.request(key,{ifAvailable:true},lock=>{if(lock)advance()}).catch(()=>advance());else advance();timer=setTimeout(poll,200)};
+ window.addEventListener('storage',e=>{if(e.key===key&&visible())display(read().total,true)});
+ window.addEventListener('pagehide',()=>{active=false;clearTimeout(timer)});
+ window.addEventListener('pageshow',()=>{active=true;poll()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});document.addEventListener('vault:ready',poll);poll();
 });
 
 // Only the selected project video should play audio.
@@ -201,7 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
     observer.observe(brand);
   }
 
-  const surfaces = document.querySelectorAll('#work, .project-page, .about-content, .contact-content, .site-footer');
+  const surfaces = document.querySelectorAll('#work, .project-page, .about-content, .contact-content, .views-content, .site-footer');
   surfaces.forEach(surface => {
     surface.classList.add('ambient-surface');
     const light = document.createElement('span'); light.className = 'ambient-light'; light.setAttribute('aria-hidden','true'); surface.append(light);
@@ -213,7 +151,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!finePointer.matches || reduced.matches) { clearLight(); return; }
     const surface = event.target.closest('.ambient-surface');
     // Limit activation to empty container space. Media and interactive/text elements never trigger light.
-    const empty = event.target.matches('.ambient-surface, .work-grid, .project-gallery, .photo-gallery, .page-header, .about-photos');
+    const empty = event.target.matches('.ambient-surface, .work-grid, .project-gallery, .photo-gallery, .page-header, .about-photos, .views-intro, .views-content, .grid, .views-outro');
     if (!surface || !empty) { clearLight(); return; }
     if (lit !== surface) { clearLight(); lit = surface; }
     cancelAnimationFrame(pointerFrame);
@@ -255,7 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!group) return;
   const matchOriginalSpeed = () => {
     const gap = parseFloat(getComputedStyle(group).gap) || 80;
-    const originalMarks = [...group.children].filter(mark => !mark.classList.contains('soflo-logo'));
+    const originalMarks = [...group.children].filter(mark => !mark.classList.contains('soflo-logo') && !mark.classList.contains('bruins-logo'));
     const originalCycle = originalMarks.reduce((total, mark) => total + mark.getBoundingClientRect().width + gap, 0);
     if (originalCycle) track.style.animationDuration = `${70 * group.getBoundingClientRect().width / (4 * originalCycle)}s`;
   };
@@ -289,4 +227,38 @@ document.addEventListener('DOMContentLoaded', () => {
   // A real interaction can release autoplay restrictions; never intercept scrolling or taps.
   video.addEventListener('click', start);
   start();
+})();
+
+
+// Transform-based intro. Start after the mark decodes; fade text sooner.
+(() => {
+ if(!document.body.classList.contains('home-page')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ try{if(sessionStorage.getItem('jack-intro-seen'))return;sessionStorage.setItem('jack-intro-seen','1')}catch(_){}
+ const overlay=document.createElement('div');overlay.className='site-intro';overlay.setAttribute('aria-hidden','true');overlay.innerHTML='<div class="intro-black"></div><div class="intro-name"><span class="brand-mark-frame"><img class="personal-mark" src="personal-logo.png" alt=""></span><strong>Jack Applegate</strong></div>';document.body.append(overlay);
+ const mark=overlay.querySelector('img');const ready=mark.decode?mark.decode().catch(()=>{}):Promise.resolve();
+ Promise.race([ready,new Promise(resolve=>setTimeout(resolve,300))]).then(()=>{
+  overlay.classList.add('intro-playing');const start=performance.now();let released=false;
+  function release(){if(released)return;released=true;setTimeout(()=>{overlay.classList.add('reveal-home');setTimeout(()=>overlay.classList.add('reveal-name'),180);setTimeout(()=>overlay.remove(),800)},Math.max(0,1900-(performance.now()-start)))}
+  const video=document.querySelector('.hero-video');if(!video||video.readyState>=2||video.error)release();else{video.addEventListener('loadeddata',release,{once:true});video.addEventListener('error',release,{once:true})}setTimeout(release,2800);
+ });setTimeout(()=>overlay.remove(),4500);
+})();
+
+// Decorative grid placement never changes project tile layout or observers.
+(()=>{const work=document.querySelector('.home-page #work');if(!work)return;let frame;function place(){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{const page=document.documentElement.scrollHeight,top=work.getBoundingClientRect().top+scrollY;work.style.setProperty('--home-grid-start',Math.max(0,page*.48-top)+'px')})}window.addEventListener('resize',place);window.addEventListener('load',place);place()})();
+
+// Render the entrance over the current page before navigating, avoiding a page flash.
+(()=>{
+ const reduced=matchMedia('(prefers-reduced-motion:reduce)');let busy=false;
+ const isVault=document.body.classList.contains('views-page');
+ const clean=()=>{document.querySelectorAll('.vault-live').forEach(e=>e.remove());document.body.classList.remove('vault-transfer','running');busy=false};
+ window.addEventListener('pageshow',e=>{if(e.persisted)clean()});
+ function ready(){clean();document.querySelector('.views-stat-float')?.classList.add('float-enabled');document.dispatchEvent(new Event('vault:ready'))}
+ function run(destination){if(busy)return;busy=true;document.body.classList.add('vault-transfer');
+ const layer=document.createElement('div');layer.className='door-scene vault-live vault-preparing';layer.innerHTML='<canvas aria-hidden="true"></canvas><div class="controls"><p id="status" hidden></p><button id="enter" tabindex="-1">THE VIEW VAULT</button></div><button id="skip" hidden></button><button id="replay" hidden></button><div id="curtain"></div>';document.body.append(layer);
+ let completed=false,deadline;
+ const complete=()=>{if(completed)return;completed=true;clearTimeout(deadline);document.removeEventListener('vault-complete',complete);if(destination){try{sessionStorage.setItem('vault-arrival',String(Date.now()))}catch(_){}location.assign(destination);return}layer.classList.add('vault-exit');setTimeout(ready,200)};
+ document.addEventListener('vault-complete',complete,{once:true});const engine=document.createElement('script');engine.src='vault-engine.js?v=46';engine.onerror=complete;document.body.append(engine);deadline=setTimeout(complete,6000);
+ }
+ if(isVault){let arrived=false;try{arrived=Date.now()-Number(sessionStorage.getItem('vault-arrival'))<15000;sessionStorage.removeItem('vault-arrival')}catch(_){}if(arrived||reduced.matches)ready();else run();}
+ else document.querySelector('a.nav-stats')?.addEventListener('click',e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||reduced.matches)return;e.preventDefault();run(e.currentTarget.href)});
 })();

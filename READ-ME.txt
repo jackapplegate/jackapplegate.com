@@ -1,9 +1,0 @@
-LATEST COMPLETE SITE — v32
-
-Extract single-showreel-site-v32-about-contact-grid-flat.zip into your existing local GitHub repository, replacing matching files. Keep .git, then Commit and Push. CNAME is included. No subfolders.
-
-Original v17 work-card animation remains exactly as restored in v31, on desktop and mobile. Home HTML and JavaScript are unchanged from v31.
-
-Grid texture is enabled only behind About and Contact content at 3.5% opacity, fading at the edges. No grid overlay is added to Home, the showreel, work cards or project pages.
-
-All prior approved changes and original assets remain, including the compact mobile header, counter persistence/first-entry animation, SoFlo, original wheel motion, Websites last in skills, archived Xavi files, and domain configuration.
