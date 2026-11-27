@@ -29,3 +29,7 @@ body .metric,body .metric *{font-family:Arial,Helvetica,sans-serif!important}.me
 
 /* Keep one intentional underline on the Gondola link. */
 a.gondola{text-decoration:none}
+
+.views-page .views-copy{font-size:var(--body-size);font-weight:var(--body-weight);line-height:var(--body-leading);letter-spacing:var(--body-tracking)}
+
+.views-page .views-copy{color:#ccc}

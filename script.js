@@ -249,16 +249,25 @@ document.addEventListener('DOMContentLoaded', () => {
 // Render the entrance over the current page before navigating, avoiding a page flash.
 (()=>{
  const reduced=matchMedia('(prefers-reduced-motion:reduce)');let busy=false;
+ let engineReady;
+ function prepareEngine(){if(!engineReady)engineReady=new Promise((resolve,reject)=>{if(window.startVaultScene){resolve();return}const script=document.createElement('script');script.src='vault-engine.js?v=47';script.onload=resolve;script.onerror=reject;document.body.append(script)});return engineReady;}
+ // Fetch and parse before the tap; do not compete with the initial hero download.
+ const entry=document.querySelector('a.nav-stats');
+ if(entry&&!reduced.matches){const warm=()=>prepareEngine().catch(()=>{});entry.addEventListener('pointerenter',warm,{once:true});entry.addEventListener('touchstart',warm,{once:true,passive:true});window.addEventListener('load',()=>{if('requestIdleCallback'in window)requestIdleCallback(warm,{timeout:1500});else setTimeout(warm,350)},{once:true});}
+
  const isVault=document.body.classList.contains('views-page');
  const clean=()=>{document.querySelectorAll('.vault-live').forEach(e=>e.remove());document.body.classList.remove('vault-transfer','running');busy=false};
  window.addEventListener('pageshow',e=>{if(e.persisted)clean()});
  function ready(){clean();document.querySelector('.views-stat-float')?.classList.add('float-enabled');document.dispatchEvent(new Event('vault:ready'))}
- function run(destination){if(busy)return;busy=true;document.body.classList.add('vault-transfer');
+ function run(destination){if(busy)return;busy=true;if(destination)fetch(destination,{credentials:'same-origin'}).catch(()=>{});document.body.classList.add('vault-transfer');
  const layer=document.createElement('div');layer.className='door-scene vault-live vault-preparing';layer.innerHTML='<canvas aria-hidden="true"></canvas><div class="controls"><p id="status" hidden></p><button id="enter" tabindex="-1">THE VIEW VAULT</button></div><button id="skip" hidden></button><button id="replay" hidden></button><div id="curtain"></div>';document.body.append(layer);
  let completed=false,deadline;
  const complete=()=>{if(completed)return;completed=true;clearTimeout(deadline);document.removeEventListener('vault-complete',complete);if(destination){try{sessionStorage.setItem('vault-arrival',String(Date.now()))}catch(_){}location.assign(destination);return}layer.classList.add('vault-exit');setTimeout(ready,200)};
- document.addEventListener('vault-complete',complete,{once:true});const engine=document.createElement('script');engine.src='vault-engine.js?v=46';engine.onerror=complete;document.body.append(engine);deadline=setTimeout(complete,6000);
+ document.addEventListener('vault-complete',complete,{once:true});prepareEngine().then(()=>{if(!completed)window.startVaultScene()}).catch(complete);deadline=setTimeout(complete,6000);
  }
  if(isVault){let arrived=false;try{arrived=Date.now()-Number(sessionStorage.getItem('vault-arrival'))<15000;sessionStorage.removeItem('vault-arrival')}catch(_){}if(arrived||reduced.matches)ready();else run();}
  else document.querySelector('a.nav-stats')?.addEventListener('click',e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||reduced.matches)return;e.preventDefault();run(e.currentTarget.href)});
 })();
+
+// Safari and Chromium may restore a paused video frame from the back-forward cache.
+(()=>{const video=document.querySelector('.hero-video');if(!video)return;function resume(force=false){if(document.hidden)return;video.muted=true;video.defaultMuted=true;video.playsInline=true;if(force)video.pause();const p=video.play();if(p?.catch)p.catch(()=>{});}window.addEventListener('pageshow',e=>resume(e.persisted));document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume()});video.addEventListener('canplay',()=>resume());})();
