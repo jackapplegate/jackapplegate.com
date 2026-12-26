@@ -151,7 +151,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!finePointer.matches || reduced.matches) { clearLight(); return; }
     const surface = event.target.closest('.ambient-surface');
     // Limit activation to empty container space. Media and interactive/text elements never trigger light.
-    const empty = event.target.matches('.ambient-surface, .work-grid, .project-gallery, .photo-gallery, .page-header, .about-photos, .views-intro, .views-content, .grid, .views-outro');
+    const empty = !!event.target.closest('.project-page') || event.target.matches('.ambient-surface, .work-grid, .project-gallery, .photo-gallery, .page-header, .about-photos, .views-intro, .views-content, .grid, .views-outro');
     if (!surface || !empty) { clearLight(); return; }
     if (lit !== surface) { clearLight(); lit = surface; }
     cancelAnimationFrame(pointerFrame);
@@ -201,30 +201,6 @@ document.addEventListener('DOMContentLoaded', () => {
   matchOriginalSpeed();
 });
 
-// One playback controller handles page restore, mobile interruptions and return from the vault.
-(()=>{
- const video=document.querySelector('.hero-video');if(!video)return;
- let pending=false,lastTime=-1,stalls=0,recovering=false,watch;
- video.defaultMuted=true;video.muted=true;video.playsInline=true;
- const visible=()=>{const r=video.getBoundingClientRect();return !document.hidden&&!document.body.classList.contains('vault-host-active')&&r.bottom>0&&r.top<innerHeight};
- function play(){if(!visible()||pending)return;video.muted=true;const p=video.play();if(p?.then){pending=true;p.catch(()=>{}).finally(()=>pending=false)}}
- function restore(){pending=false;lastTime=-1;stalls=0;if(!visible())return;video.pause();play();}
- function monitor(){clearTimeout(watch);if(visible()){
-  if(video.paused)play();
-  if(!video.paused&&video.readyState>=2&&Math.abs(video.currentTime-lastTime)<.01)stalls++;else stalls=0;
-  lastTime=video.currentTime;
-  if(stalls===2)restore();
- }watch=setTimeout(monitor,2000)}
- video.addEventListener('canplay',play);video.addEventListener('loadeddata',play);
- window.addEventListener('pageshow',()=>{restore();monitor()});
- window.addEventListener('pagehide',()=>clearTimeout(watch));
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){restore();monitor()}});
- document.addEventListener('vault:home',()=>{restore();monitor()});
- document.addEventListener('pointerdown',play,{passive:true});document.addEventListener('touchend',play,{passive:true});
- if('IntersectionObserver'in window)new IntersectionObserver(entries=>{if(entries[0].isIntersecting)play()},{threshold:.05}).observe(video);
- play();monitor();
-})();
-
 // Transform-based intro. Start after the mark decodes; fade text sooner.
 (() => {
  if(!document.body.classList.contains('home-page')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -247,8 +223,8 @@ document.addEventListener('DOMContentLoaded', () => {
  const isVault=document.body.classList.contains('views-page');
  const embedded=isVault&&window.parent!==window&&new URLSearchParams(location.search).has('vault-embed');
  let busy=false,engineReady,prepared,frame,scene,homeScroll=0,homeTitle=document.title;
- const sourceUrl=new URL('views.html',location.href);
- const markReady=()=>{document.body.classList.remove('vault-transfer','running');document.querySelector('.views-stat-float')?.classList.add('float-enabled');document.dispatchEvent(new Event('vault:ready'))};
+ const sourceUrl=new URL('views.html',document.baseURI);
+ const markReady=()=>{document.documentElement.classList.remove('vault-await');document.body.classList.remove('vault-transfer','running');document.querySelector('.views-stat-float')?.classList.add('float-enabled');document.dispatchEvent(new Event('vault:ready'))};
  if(embedded){
   document.body.classList.add('vault-transfer');
   document.querySelectorAll('a:not([target])').forEach(a=>a.target='_top');
@@ -260,10 +236,10 @@ document.addEventListener('DOMContentLoaded', () => {
   ]);
   return;
  }
- function prepareEngine(){if(!engineReady)engineReady=new Promise((resolve,reject)=>{if(window.startVaultScene){resolve();return}const script=document.createElement('script');script.src='vault-engine.js?v=48';script.onload=resolve;script.onerror=()=>{engineReady=null;reject(new Error('Vault engine unavailable'))};document.body.append(script)});return engineReady}
+ function prepareEngine(){if(!engineReady)engineReady=new Promise((resolve,reject)=>{if(window.startVaultScene){resolve();return}const script=document.createElement('script');script.src='vault-engine.js?v=52';script.onload=resolve;script.onerror=()=>{engineReady=null;reject(new Error('Vault engine unavailable'))};document.body.append(script)});return engineReady}
  function preparePage(){if(prepared)return prepared;
   frame=document.createElement('iframe');frame.className='vault-page-frame';frame.title='The View Vault';frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;frame.inert=true;
-  prepared=new Promise((resolve,reject)=>{frame.onload=async()=>{try{if(!frame.contentDocument.body.classList.contains('views-page'))throw Error('Page unavailable');await frame.contentWindow.vaultPagePrepared;resolve(frame)}catch(e){reject(e)}};frame.onerror=reject});
+  prepared=new Promise((resolve,reject)=>{frame.onload=async()=>{try{if(!frame.contentDocument.body.classList.contains('views-page'))throw Error('Page unavailable');await Promise.race([frame.contentWindow.vaultPagePrepared,new Promise(r=>setTimeout(r,1600))]);resolve(frame)}catch(e){reject(e)}};frame.onerror=reject});
   const url=new URL(sourceUrl);url.searchParams.set('vault-embed','1');frame.src=url.href;document.body.append(frame);return prepared;
  }
  function setHomeInert(value){[...document.body.children].forEach(el=>{if(el!==frame&&el!==scene&&el.tagName!=='SCRIPT')el.inert=value})}
@@ -279,21 +255,30 @@ document.addEventListener('DOMContentLoaded', () => {
  window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==frame?.contentWindow||e.data?.type!=='vault-home')return;const hash=e.data.hash;window.addEventListener('popstate',()=>{if(hash==='#work')document.getElementById('work')?.scrollIntoView()},{once:true});history.back()});
  window.addEventListener('popstate',e=>{if(e.state?.vaultView){preparePage().then(revealPage).catch(()=>location.reload())}else if(frame||busy)returnHome()});
  window.addEventListener('pageshow',e=>{if(e.persisted&&history.state?.vaultView&&frame)revealPage();else if(e.persisted&&busy)returnHome()});
- async function run(destination){if(busy)return;busy=true;homeScroll=scrollY;document.body.classList.add('vault-transfer');
-  const pageReady=destination?preparePage():Promise.allSettled([document.fonts.load('800 18px "owners-wide"'),document.fonts.load('400 16px "owners-wide"')]);
+ async function run(destination){if(busy)return;busy=true;homeScroll=scrollY;document.body.classList.add('vault-transfer');document.querySelector('.hero-video')?.pause();
+  const rawReady=destination?preparePage():Promise.allSettled([document.fonts.load('800 18px "owners-wide"'),document.fonts.load('400 16px "owners-wide"')]);
+  const pageReady=Promise.race([rawReady,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Page preparation timed out')),6000))]);
   scene=document.createElement('div');scene.className='door-scene vault-live vault-preparing';scene.innerHTML='<canvas aria-hidden="true"></canvas><div class="controls"><p id="status" hidden></p><button id="enter" tabindex="-1">THE VIEW VAULT</button></div><button id="skip" hidden></button><button id="replay" hidden></button><div id="curtain"></div>';document.body.append(scene);
   const layer=scene;let completed=false,revealed=false,deadline;
-  const reveal=()=>{if(revealed)return;revealed=true;if(destination){revealPage();if(!history.state?.vaultView)history.pushState({vaultView:true},'',sourceUrl.pathname)}else markReady();layer.classList.add('vault-exit')};
+  const reveal=()=>{if(revealed||!layer.isConnected)return;revealed=true;if(destination){revealPage();if(!history.state?.vaultView)history.pushState({vaultView:true},'',sourceUrl.pathname)}else markReady();layer.classList.add('vault-exit')};
   const complete=()=>{if(completed)return;completed=true;clearTimeout(deadline);document.removeEventListener('vault-reveal',reveal);document.removeEventListener('vault-complete',complete);pageReady.then(()=>{reveal();setTimeout(()=>{layer.remove();if(scene===layer)scene=null;busy=false;document.body.classList.remove('vault-transfer','running');if(destination)frame?.contentWindow.focus()},650)}).catch(()=>{layer.remove();returnHome();if(destination)location.assign(destination);else markReady()})};
   document.addEventListener('vault-reveal',reveal,{once:true});document.addEventListener('vault-complete',complete,{once:true});
   pageReady.then(()=>{layer.dataset.pageReady='true'}).catch(()=>{complete()});
-  prepareEngine().then(()=>{if(!completed)window.startVaultScene()}).catch(complete);deadline=setTimeout(complete,8000);
+  Promise.all([prepareEngine(),pageReady]).then(()=>{if(!completed&&layer.isConnected)window.startVaultScene()}).catch(complete);deadline=setTimeout(complete,12000);
  }
  if(isVault){if(reduced.matches)markReady();else run();}
- else{const entry=document.querySelector('a.nav-stats');if(!entry)return;
+ else{const entry=document.querySelector('a.nav-stats');if(!entry||location.protocol==='file:')return;
   const warm=()=>{prepareEngine().catch(()=>{});preparePage().catch(()=>{frame?.remove();frame=null;prepared=null})};
   entry.addEventListener('pointerenter',warm,{once:true});entry.addEventListener('touchstart',warm,{once:true,passive:true});
   window.addEventListener('load',()=>{if('requestIdleCallback'in window)requestIdleCallback(warm,{timeout:1800});else setTimeout(warm,500)},{once:true});
   entry.addEventListener('click',e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||reduced.matches)return;e.preventDefault();run(e.currentTarget.href)});
  }
 })();
+
+// Eased client-list entrances without hiding content when scripts fail.
+document.addEventListener('DOMContentLoaded',()=>{
+ const items=[...document.querySelectorAll('.client-list li')];
+ if(!items.length||matchMedia('(prefers-reduced-motion:reduce)').matches||!('IntersectionObserver'in window))return;
+ const io=new IntersectionObserver(entries=>{entries.filter(e=>e.isIntersecting).forEach((e,i)=>{e.target.style.transitionDelay=(i%5)*75+'ms';e.target.classList.add('client-visible');io.unobserve(e.target)})},{threshold:.1});
+ items.forEach(item=>{item.classList.add('client-reveal');io.observe(item)});
+});

@@ -700,3 +700,92 @@ a.nav-stats{color:inherit;text-decoration:none;cursor:pointer}
 @keyframes intro-mark{0%{transform:translate3d(min(26vw,240px),0,0) scale(.92);opacity:0}20%{opacity:1}100%{transform:translate3d(0,0,0) scale(1);opacity:1}}
 @media(max-width:600px){:root{--body-size:15px}.intro-name{padding-left:36px;min-height:60px;max-width:94vw}.intro-name strong{font-size:clamp(15px,4.6vw,24px);letter-spacing:.02em}.intro-name .brand-mark-frame{width:30px;height:60px}.intro-name .personal-mark{width:72px;height:60px;left:-60%}}
 @view-transition{navigation:none}::view-transition-old(root){animation:page-out .22s ease both}::view-transition-new(root){animation:page-in .22s ease both}@keyframes page-out{to{opacity:0}}@keyframes page-in{from{opacity:0}}@media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
+
+/* v49: quieter headings, readable project credits, shared client-title motion. */
+.logo,.page-header h1{font-weight:500}
+.nav-links a{font-weight:500}
+.project-title{font-weight:500}
+.project-intro{padding:52px 0 38px;max-width:100%;text-align:left}
+.project-eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:#bebebe;font-size:13px;line-height:1.7;margin-bottom:18px}
+.client-name{display:inline-flex;align-items:center;gap:8px}
+.client-plus{padding:0 5px;color:#777}
+.project-intro h1{font-size:clamp(32px,5.2vw,68px);font-weight:500;letter-spacing:-.035em;line-height:1.1;max-width:1000px;text-wrap:balance;text-transform:none}
+.project-credits{display:flex;align-items:baseline;flex-wrap:wrap;gap:14px 28px;border-top:1px solid #383838;margin-top:28px;padding-top:18px}
+.credit-label{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#888;white-space:nowrap}
+.project-credits p{font-size:12px;line-height:1.9;color:#ddd}
+.project-credits p span{color:#606060;margin:0 7px}
+.project-gallery>.project-intro{padding:35px 0 0}
+.project-gallery>.project-intro h1{font-size:clamp(30px,4vw,48px)}
+.verified-badge{width:19px;height:19px;flex:none;vertical-align:middle}
+.league-badge{display:inline-flex;align-items:center;justify-content:center;flex:none;height:22px;min-width:25px;padding:0 4px;border:1px solid #707070;border-radius:3px;font:700 9px/1 Arial,sans-serif!important;letter-spacing:0;color:#eee}
+.league-nba{background:linear-gradient(90deg,#173f73 50%,#a72d36 50%)}
+.league-nfl{background:#173f73;border-radius:3px 3px 7px 7px}
+.league-pl{background:#eee;color:#3d195b;border-color:#eee}
+.editorial-photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.editorial-photos img{height:auto;max-height:none;width:100%;border-radius:3px}
+.editorial-photos .project-media:last-child:nth-child(odd){grid-column:1/-1;max-width:720px;justify-self:center}
+.client-section{margin:75px auto 0;text-align:center}
+.client-heading-float{width:max-content;max-width:100%;position:relative;margin:0 auto 35px;animation:client-float 9s ease-in-out infinite}
+.client-heading-float h2{position:relative;font-size:clamp(32px,5vw,56px);font-weight:700;letter-spacing:.01em;line-height:1.4;text-transform:uppercase;color:#e7e5ea;text-shadow:0 0 24px #ffffff30,0 0 55px #ffffff16}
+.client-heading-float:before{content:'';position:absolute;inset:-38px -45px;background:radial-gradient(ellipse,#ffffff28,transparent 68%);pointer-events:none;animation:client-halo 3.2s ease-in-out infinite}
+.client-list{list-style:none;display:flex;flex-direction:column;align-items:center;gap:15px;font-size:clamp(14px,1.8vw,19px);font-weight:400;line-height:1.65}
+.client-list .league-badge{margin-left:2px}
+.about-details{display:grid;grid-template-columns:1fr 1fr;gap:24px;border-top:1px solid #333;margin:65px auto 0;padding-top:28px;text-align:center;max-width:800px}
+.about-details h2{font-size:10px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#888;margin-bottom:12px}
+.about-details p{font-size:12px;line-height:2;color:#ddd}
+.about-details p span{color:#999}
+@keyframes client-float{0%,100%{transform:translate3d(0,0,0) rotate(0)}30%{transform:translate3d(4px,-7px,0) rotate(.4deg)}65%{transform:translate3d(-4px,-2px,0) rotate(-.4deg)}}
+@keyframes client-halo{0%,100%{opacity:.2;transform:scale(.92)}50%{opacity:.85;transform:scale(1.08)}}
+/* Fixed geometry avoids layout work and subpixel snapping at the pulse reset. */
+.pulse-ring{left:50%;top:50%;width:10px;height:10px;transform-origin:center;animation:status-pulse 4.6s ease-out infinite;will-change:transform,opacity;opacity:0}
+.pulse-ring.delay{animation-delay:2.3s}
+@keyframes status-pulse{0%{transform:translate(-50%,-50%) scale(.8);opacity:0}8%{opacity:.65}80%,100%{transform:translate(-50%,-50%) scale(3.4);opacity:0}}
+@media(max-width:900px){.pulse-ring{width:6px;height:6px;animation-name:status-pulse}.pulse-ring.delay{display:none}}
+@media(max-width:600px){.project-intro{padding:36px 0 28px}.project-intro h1{font-size:clamp(28px,8vw,42px)}.project-credits{display:block;margin-top:22px}.credit-label{display:block;margin-bottom:8px}.project-credits p{font-size:11px}.project-eyebrow{font-size:11px}.editorial-photos{gap:10px}.about-details{grid-template-columns:1fr;gap:28px}.client-heading-float:before{inset:-28px -20px}}
+@media(prefers-reduced-motion:reduce){.client-heading-float,.client-heading-float:before{animation:none}.pulse-ring{display:none}}
+
+/* v50: opaque glyphs stay visible during GPU compositing on mobile Safari. */
+.digit-slot{-webkit-mask-image:none;mask-image:none}
+.digit{flex:0 0 1.4em;color:#e7e5ea;background:none;-webkit-background-clip:border-box;background-clip:border-box}
+.nav-count-number{isolation:isolate}
+.nda-section{padding:42px 0;border-top:1px solid #383838;margin-top:24px}
+.nda-section h2{font-size:clamp(24px,4vw,38px);font-weight:500;margin-bottom:16px}
+.nda-section>p{font-size:13px;line-height:1.8;color:#aaa}
+#nda-form{max-width:480px;margin-top:24px}#nda-form label{display:block;font-size:12px;margin-bottom:8px}
+.nda-input-row{display:flex;gap:10px}.nda-input-row input{min-width:0;flex:1;padding:13px;background:#171717;border:1px solid #555;border-radius:3px;color:#fff;font:inherit}
+.nda-input-row button{padding:12px 16px;border:1px solid #ddd;border-radius:3px;background:#e7e5ea;color:#111;font:500 12px Arial;cursor:pointer}
+.nda-input-row button:disabled{opacity:.6;cursor:wait}#nda-message{font-size:12px;line-height:1.7;margin-top:12px;min-height:1.7em}
+#nda-videos{margin-top:28px}#nda-videos .project-media{margin-bottom:24px}
+.league-logo{height:24px;width:auto;max-width:50px;object-fit:contain;display:block}.league-logo-pl{filter:brightness(0) invert(1)}
+.league-badge:has(.league-logo){border:0;background:none;padding:0;min-width:12px}
+
+/* Round 2: bold section titles, lighter navigation with a little more space. */
+.page-header h1,.project-title{font-weight:700}
+.logo{font-weight:500;letter-spacing:.025em}.nav-links a{font-weight:500;letter-spacing:.025em}
+.project-intro h1{letter-spacing:-.02em}
+.project-meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;border-top:1px solid #383838;margin-top:28px;padding-top:21px;align-items:start}
+.project-for{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:clamp(15px,1.55vw,19px);line-height:1.6;color:#ddd}
+.for-label{color:#999;margin-right:4px}.project-for .client-name{gap:5px}.project-for .client-plus{padding:0 3px}
+.project-meta .project-credits{border:0;margin:0;padding:0;display:block;text-align:right}
+.project-meta .credit-label{display:block;margin-bottom:7px}
+.project-meta .project-credits p{font-size:12px;line-height:1.7}
+.project-page .photo-gallery{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:880px;margin-inline:auto;gap:12px}
+.project-page .photo-gallery:has(>.project-media:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr));max-width:690px}
+.project-page .photo-gallery .project-media:last-child:nth-child(odd){grid-column:auto;max-width:none;justify-self:stretch}
+.project-page .photo-gallery img{width:100%;height:auto;max-height:none}
+.project-page.ambient-surface:before{inset:0 -5vw;background-image:linear-gradient(#ffffff0a 1px,transparent 1px),linear-gradient(90deg,#ffffff0a 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(transparent,#000 130px,#000 90%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 130px,#000 90%,transparent)}
+.project-page>.ambient-light{background:radial-gradient(circle 300px at var(--light-x,50%) var(--light-y,50%),#ffffff12,transparent 75%)}
+.client-reveal{opacity:0;transform:translateY(26px);transition:opacity 1.1s cubic-bezier(.16,1,.3,1),transform 1.35s cubic-bezier(.16,1,.3,1)}
+.client-reveal.client-visible{opacity:1;transform:none}
+.nda-section h2{font-size:14px;font-weight:400;line-height:1.8;color:#ddd;margin:0}
+#nda-form>label{font-size:10px;color:#999}#nda-message.is-error{color:#ff5b64}
+#nda-local label{font-size:11px;line-height:1.7;margin-bottom:10px}#nda-files{font-size:11px;max-width:100%}
+.league-logo{height:25px;max-width:52px;min-width:12px}.client-list .client-name{gap:6px}
+.hero-video.loop-buffer{position:absolute;inset:0;opacity:0;pointer-events:none}.hero-video.loop-front{opacity:1}
+@media(max-width:700px){.project-meta{grid-template-columns:1fr;gap:17px}.project-meta .project-credits{text-align:left}.project-for{font-size:16px}.project-page .photo-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-width:540px}.project-page .photo-gallery:has(>.project-media:nth-child(2):last-child){max-width:540px}}
+@media(prefers-reduced-motion:reduce){.client-reveal{opacity:1;transform:none;transition:none}}
+
+/* Keep the anchor in document flow as buffers swap, without replaying entrance fades. */
+.hero-video.loop-anchor{position:relative;inset:auto}
+.hero-video.loop-front,.hero-video.loop-buffer{animation:none;translate:none}
+.hero-video.loop-front{opacity:var(--scroll-opacity,1)}

@@ -1,5 +1,16 @@
-Copy the FILES inside this ZIP into your existing website folder. Replace matching files. Keep all existing photos, videos, fonts, and logos. Do not replace the entire folder.
+ROUND 2 - NON-MEDIA UPDATE
 
-Include both about-*-900.jpg files and about-filming.png. The PNG is the original Tatum share-preview image. Keep CNAME next to index.html. No subfolders are needed.
+Extract this ZIP and copy every file into the same folder where you consolidated Flat Part 1 and Flat Part 2. Replace matching filenames. Also copy hero-loop.js, which is new. Keep all existing photos, videos and .enc files. No subfolders are required. Navigation still uses the working .html addresses.
 
-v48: Preloaded View Vault page revealed during the final zoom. Shared slow counter schedule. Back/forward navigation and video resume. Small dots in the banner.
+The Xavi password has changed to the new password you requested. Your existing two .enc files remain compatible.
+
+LOCAL PREVIEW: When opening xavi-simons.html directly, enter the new password, click Unlock, then select BOTH xavi-simons--gym-edit-draft.enc and xavi-simons--locker-room-draft.enc from your consolidated folder and click Unlock again. The files stay on your computer. On the live HTTPS site, they load automatically without a file picker.
+
+Included: revised title weights/spacing, larger For: credits on the left with production credits on the right, smaller photo grids, embedded league logos, eased client-list entrances, project-page grid/glow, two-buffer homepage looping, simplified password copy and red incorrect-password feedback, and prevention of the View Vault content flash before the entrance animation.
+
+Validation: all JavaScript syntax checked; local links checked against Flat Parts 1 and 2; new password tested with both hosted loading and explicit local-file selection; old/wrong passwords rejected; decrypted videos match original bytes. Visual timing and actual browser playback still need a check in your browser because local preview access was unavailable in this environment.
+
+Embedded logo sources:
+NBA: the nba-logo.svg you saved, from Wikimedia Commons.
+NFL: https://en.wikipedia.org/wiki/File:National_Football_League_logo.svg
+Premier League: https://www.premierleague.com/resources/v1.37.4/i/svg-files/elements/pl-logo-light.svg (lion artwork).
