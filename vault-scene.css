@@ -19,4 +19,10 @@ body.vault-host-active{overflow:hidden}
 .vault-live.vault-preparing canvas,.vault-live.vault-preparing .controls{visibility:hidden}
 
 /* Avoid a noisy overlay and browser-toolbar resize stretch on phones. */
-@media(max-width:700px){.vault-live:after{display:none}.vault-live canvas{object-fit:cover}}
+@media(max-width:700px){.vault-live:after{display:none}}
+
+/* Canvas and camera use exactly the same viewport; no cover-cropping. */
+.vault-live{width:100%;height:100dvh;inset:0 0 auto}
+.vault-live canvas{position:absolute;inset:0;display:block;width:100%!important;height:100%!important;object-fit:fill}
+.vault-live .controls{position:absolute;inset:auto 0 max(24px,6%);padding:0 18px}
+.vault-live #enter{max-width:100%;font-size:clamp(28px,6.7vw,72px);white-space:nowrap}

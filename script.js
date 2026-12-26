@@ -5,12 +5,12 @@ function initializeMediaEntrances(scope=document) {
  const items=[...scope.querySelectorAll('.project-tile,.project-page .project-media')].filter(el=>!el.dataset.fadeBound);
  const observer=new IntersectionObserver(entries=>entries.forEach(async entry=>{
   if(!entry.isIntersecting)return;
-  const el=entry.target;observer.unobserve(el);
+  const el=entry.target;if(entry.intersectionRatio<0.12)return;observer.unobserve(el);
   const images=[...el.querySelectorAll('img')];
   await Promise.race([Promise.all(images.map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve())),new Promise(resolve=>setTimeout(resolve,4000))]);
   if(!el.isConnected)return;
   requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('media-visible')));
- }),{rootMargin:'120px 0px',threshold:0});
+ }),{rootMargin:'0px 0px -24px 0px',threshold:0.12});
  items.forEach(el=>{el.dataset.fadeBound='true';el.classList.add('media-fade');observer.observe(el)});
 }
 document.addEventListener('DOMContentLoaded',()=>initializeMediaEntrances());
@@ -212,19 +212,19 @@ document.addEventListener('DOMContentLoaded', () => {
  let keyboardEntry=false;
  let busy=false,engineReady,prepared,frame,scene,homeScroll=0,homeTitle=document.title;
  const sourceUrl=new URL('views.html',document.baseURI);
- const markReady=()=>{document.documentElement.classList.remove('vault-await');document.body.classList.remove('vault-transfer','running');document.querySelector('.views-stat-float')?.classList.add('float-enabled');document.dispatchEvent(new Event('vault:ready'))};
+ const markReady=()=>{document.documentElement.classList.remove('vault-await');document.body.classList.remove('vault-transfer','running');document.querySelector('.views-stat-float')?.classList.add('float-enabled');setTimeout(()=>{document.body.classList.add('vault-content-ready');document.dispatchEvent(new Event('vault:ready'))},650)};
  if(embedded){
   document.body.classList.add('vault-transfer');
   document.querySelectorAll('a:not([target])').forEach(a=>a.target='_top');
   document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const u=new URL(a.href,location.href);if(u.origin===location.origin&&/\/(index.html)?$/.test(u.pathname)){e.preventDefault();parent.postMessage({type:'vault-home',hash:u.hash},location.origin)}});
   window.revealVaultPage=markReady;
   window.vaultPagePrepared=Promise.allSettled([
-   document.fonts.load('800 18px "owners-wide"'),document.fonts.load('400 16px "owners-wide"'),
+   document.fonts.load('800 18px "owners-wide"'),document.fonts.load('500 11px "owners-wide"'),document.fonts.load('600 42px "owners-wide"'),document.fonts.load('400 16px "owners-wide"'),
    ...[...document.querySelectorAll('.tile img')].slice(0,4).map(img=>img.decode().catch(()=>{}))
   ]);
   return;
  }
- function prepareEngine(){if(!engineReady)engineReady=new Promise((resolve,reject)=>{if(window.startVaultScene){resolve();return}const script=document.createElement('script');script.src='vault-engine.js?v=55';script.onload=resolve;script.onerror=()=>{engineReady=null;reject(new Error('Vault engine unavailable'))};document.body.append(script)});return engineReady}
+ function prepareEngine(){if(!engineReady)engineReady=new Promise((resolve,reject)=>{if(window.startVaultScene){resolve();return}const script=document.createElement('script');script.src='vault-engine.js?v=56';script.onload=resolve;script.onerror=()=>{engineReady=null;reject(new Error('Vault engine unavailable'))};document.body.append(script)});return engineReady}
  function preparePage(){if(prepared)return prepared;
   frame=document.createElement('iframe');frame.className='vault-page-frame';frame.title='The View Vault';frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;frame.inert=true;
   prepared=new Promise((resolve,reject)=>{frame.onload=async()=>{try{if(!frame.contentDocument.body.classList.contains('views-page'))throw Error('Page unavailable');await Promise.race([frame.contentWindow.vaultPagePrepared,new Promise(r=>setTimeout(r,1600))]);resolve(frame)}catch(e){reject(e)}};frame.onerror=reject});
@@ -252,7 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const complete=()=>{if(completed)return;completed=true;clearTimeout(deadline);document.removeEventListener('vault-reveal',reveal);document.removeEventListener('vault-complete',complete);pageReady.then(()=>{reveal();setTimeout(()=>{layer.remove();if(scene===layer)scene=null;busy=false;document.body.classList.remove('vault-transfer','running');if(destination)frame?.contentWindow.focus()},650)}).catch(()=>{layer.remove();returnHome();if(destination)location.assign(destination);else markReady()})};
   document.addEventListener('vault-reveal',reveal,{once:true});document.addEventListener('vault-complete',complete,{once:true});
   pageReady.then(()=>{layer.dataset.pageReady='true'}).catch(()=>{complete()});
-  Promise.all([prepareEngine(),pageReady]).then(()=>{if(!completed&&layer.isConnected)window.startVaultScene()}).catch(complete);deadline=setTimeout(complete,12000);
+  Promise.all([prepareEngine(),pageReady,document.fonts.load('700 40px "owners-wide"')]).then(()=>{if(!completed&&layer.isConnected)window.startVaultScene()}).catch(complete);deadline=setTimeout(complete,12000);
  }
  if(isVault){if(reduced.matches)markReady();else run();}
  else{const entry=document.querySelector('a.nav-stats');if(!entry||location.protocol==='file:')return;

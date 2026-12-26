@@ -1,1 +1,1 @@
-Merge these flat files into your existing website folder and upload the contents to the GitHub repository root. Replace matching files; keep all existing photos, videos and the two .enc files. CNAME is included. No media upload is needed for this update.
+Merge all files into the existing website folder and upload them to the repository root. Keep all media and both .enc files. Replace matching code files. CNAME is included.
