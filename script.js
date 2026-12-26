@@ -1,4 +1,4 @@
-// Decode images before a one-time, opacity-only entrance.
+// Decode images before the one-time entrance.
 function initializeMediaEntrances(scope=document) {
  document.documentElement.classList.remove('grid-reveal','grid-reveal-ready');
  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
@@ -224,7 +224,7 @@ document.addEventListener('DOMContentLoaded', () => {
   ]);
   return;
  }
- function prepareEngine(){if(!engineReady)engineReady=new Promise((resolve,reject)=>{if(window.startVaultScene){resolve();return}const script=document.createElement('script');script.src='vault-engine.js?v=56';script.onload=resolve;script.onerror=()=>{engineReady=null;reject(new Error('Vault engine unavailable'))};document.body.append(script)});return engineReady}
+ function prepareEngine(){if(!engineReady)engineReady=new Promise((resolve,reject)=>{if(window.startVaultScene){resolve();return}const script=document.createElement('script');script.src='vault-engine.js?v=57';script.onload=resolve;script.onerror=()=>{engineReady=null;reject(new Error('Vault engine unavailable'))};document.body.append(script)});return engineReady}
  function preparePage(){if(prepared)return prepared;
   frame=document.createElement('iframe');frame.className='vault-page-frame';frame.title='The View Vault';frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;frame.inert=true;
   prepared=new Promise((resolve,reject)=>{frame.onload=async()=>{try{if(!frame.contentDocument.body.classList.contains('views-page'))throw Error('Page unavailable');await Promise.race([frame.contentWindow.vaultPagePrepared,new Promise(r=>setTimeout(r,1600))]);resolve(frame)}catch(e){reject(e)}};frame.onerror=reject});

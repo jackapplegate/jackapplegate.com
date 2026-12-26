@@ -1,1 +1,1 @@
-Merge all files into the existing website folder and upload them to the repository root. Keep all media and both .enc files. Replace matching code files. CNAME is included.
+Merge these files into your existing website folder and upload the contents to the repository root. Replace matching code files. Keep all photos, videos, and both .enc files. CNAME is included.

@@ -26,3 +26,7 @@ body.vault-host-active{overflow:hidden}
 .vault-live canvas{position:absolute;inset:0;display:block;width:100%!important;height:100%!important;object-fit:fill}
 .vault-live .controls{position:absolute;inset:auto 0 max(24px,6%);padding:0 18px}
 .vault-live #enter{max-width:100%;font-size:clamp(28px,6.7vw,72px);white-space:nowrap}
+
+/* Isolate the WebGL scene from the retired CSS door's perspective. */
+.door-scene.vault-live{perspective:none;background:#080808}
+@media(max-width:700px){.vault-live .controls{bottom:max(32px,calc(env(safe-area-inset-bottom) + 24px))}}

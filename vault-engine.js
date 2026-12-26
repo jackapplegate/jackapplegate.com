@@ -27,7 +27,7 @@ const shape=new T.Shape();shape.moveTo(-10,-6);shape.lineTo(10,-6);shape.lineTo(
 ring(2.13,.16,steel,scene,.15);ring(2.3,.055,bright,scene,.07);ring(2.4,.035,dark,scene,.06);ring(2.11,.09,dark,scene,-.35);
 for(let i=0;i<24;i++){const a=i*Math.PI/12;const b=disc(.045,.035,bright,scene,2.29*Math.cos(a),2.29*Math.sin(a),.13);b.geometry.dispose();b.geometry=new T.CylinderGeometry(.045,.045,.035,6);}
 for(let y=-4;y<=4;y+=1.25){box(20,.012,.015,dark,scene,0,y,.105);}
-box(20,.18,20,wallMat,scene,0,-2.65,-5);box(7,6,.2,dark,scene,0,0,-10);
+box(80,.18,80,wallMat,scene,0,-2.65,-5);box(7,6,.2,dark,scene,0,0,-10);
 const emissive=new T.MeshStandardMaterial({color:0xdddddd,emissive:0xbbbbbb,emissiveIntensity:3});for(let i=0;i<5;i++){const z=-1-i*1.8;box(.035,4.7,.035,emissive,scene,-2.35,0,z);box(.035,4.7,.035,emissive,scene,2.35,0,z);box(4.7,.025,.035,emissive,scene,0,2.35,z);}
 // Door rotates about its physical left hinge, with thickness and working radial bolts.
 const pivot=new T.Group();pivot.position.set(-2.04,0,.38);scene.add(pivot);const door=new T.Group();door.position.x=2.04;pivot.add(door);
