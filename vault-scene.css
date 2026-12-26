@@ -17,3 +17,6 @@ body.vault-host-active{overflow:hidden}
 /* An opaque preparation screen prevents destination flash before WebGL starts. */
 .vault-live.vault-preparing{opacity:1;visibility:visible;pointer-events:auto;background:#080808}
 .vault-live.vault-preparing canvas,.vault-live.vault-preparing .controls{visibility:hidden}
+
+/* Avoid a noisy overlay and browser-toolbar resize stretch on phones. */
+@media(max-width:700px){.vault-live:after{display:none}.vault-live canvas{object-fit:cover}}

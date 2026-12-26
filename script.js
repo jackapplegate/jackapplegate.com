@@ -1,32 +1,19 @@
-// Keep scroll reveal independent of counter animation and fail visibly.
-function initializeProjectTiles() {
-  const root = document.documentElement;
-  const tiles = Array.from(document.querySelectorAll('.project-tile'));
-  if (!root.classList.contains('grid-reveal')) return;
-  if (!tiles.length || !('IntersectionObserver' in window) ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    root.classList.remove('grid-reveal');
-    return;
-  }
-  let observer;
-  try {
-    observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        const index = tiles.indexOf(entry.target);
-        entry.target.style.transitionDelay = `${(index % 4) * 90}ms`;
-        entry.target.classList.add('in-view');
-        observer.unobserve(entry.target);
-      });
-    }, { threshold: 0.15, rootMargin: '0px 0px -60px 0px' });
-    tiles.forEach(tile => observer.observe(tile));
-    root.classList.add('grid-reveal-ready');
-  } catch (_) {
-    observer?.disconnect();
-    root.classList.remove('grid-reveal', 'grid-reveal-ready');
-  }
+// Decode images before a one-time, opacity-only entrance.
+function initializeMediaEntrances(scope=document) {
+ document.documentElement.classList.remove('grid-reveal','grid-reveal-ready');
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
+ const items=[...scope.querySelectorAll('.project-tile,.project-page .project-media')].filter(el=>!el.dataset.fadeBound);
+ const observer=new IntersectionObserver(entries=>entries.forEach(async entry=>{
+  if(!entry.isIntersecting)return;
+  const el=entry.target;observer.unobserve(el);
+  const images=[...el.querySelectorAll('img')];
+  await Promise.race([Promise.all(images.map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve())),new Promise(resolve=>setTimeout(resolve,4000))]);
+  if(!el.isConnected)return;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('media-visible')));
+ }),{rootMargin:'120px 0px',threshold:0});
+ items.forEach(el=>{el.dataset.fadeBound='true';el.classList.add('media-fade');observer.observe(el)});
 }
-document.addEventListener('DOMContentLoaded', initializeProjectTiles);
+document.addEventListener('DOMContentLoaded',()=>initializeMediaEntrances());
 
 function buildOdometer(el, digitCount) {
   el.innerHTML = '';
@@ -222,6 +209,7 @@ document.addEventListener('DOMContentLoaded', () => {
  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
  const isVault=document.body.classList.contains('views-page');
  const embedded=isVault&&window.parent!==window&&new URLSearchParams(location.search).has('vault-embed');
+ let keyboardEntry=false;
  let busy=false,engineReady,prepared,frame,scene,homeScroll=0,homeTitle=document.title;
  const sourceUrl=new URL('views.html',document.baseURI);
  const markReady=()=>{document.documentElement.classList.remove('vault-await');document.body.classList.remove('vault-transfer','running');document.querySelector('.views-stat-float')?.classList.add('float-enabled');document.dispatchEvent(new Event('vault:ready'))};
@@ -236,7 +224,7 @@ document.addEventListener('DOMContentLoaded', () => {
   ]);
   return;
  }
- function prepareEngine(){if(!engineReady)engineReady=new Promise((resolve,reject)=>{if(window.startVaultScene){resolve();return}const script=document.createElement('script');script.src='vault-engine.js?v=53';script.onload=resolve;script.onerror=()=>{engineReady=null;reject(new Error('Vault engine unavailable'))};document.body.append(script)});return engineReady}
+ function prepareEngine(){if(!engineReady)engineReady=new Promise((resolve,reject)=>{if(window.startVaultScene){resolve();return}const script=document.createElement('script');script.src='vault-engine.js?v=55';script.onload=resolve;script.onerror=()=>{engineReady=null;reject(new Error('Vault engine unavailable'))};document.body.append(script)});return engineReady}
  function preparePage(){if(prepared)return prepared;
   frame=document.createElement('iframe');frame.className='vault-page-frame';frame.title='The View Vault';frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;frame.inert=true;
   prepared=new Promise((resolve,reject)=>{frame.onload=async()=>{try{if(!frame.contentDocument.body.classList.contains('views-page'))throw Error('Page unavailable');await Promise.race([frame.contentWindow.vaultPagePrepared,new Promise(r=>setTimeout(r,1600))]);resolve(frame)}catch(e){reject(e)}};frame.onerror=reject});
@@ -250,7 +238,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.classList.remove('vault-host-active','vault-transfer','running');setHomeInert(false);document.title=homeTitle;
   window.scrollTo(0,homeScroll);if(hash==='#work')document.getElementById('work')?.scrollIntoView();
   document.dispatchEvent(new Event('vault:home'));document.dispatchEvent(new Event('vault:ready'));
-  document.querySelector('a.nav-stats')?.focus({preventScroll:true});
+  const entry=document.querySelector('a.nav-stats');if(keyboardEntry)entry?.focus({preventScroll:true});else entry?.blur();
  }
  window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==frame?.contentWindow||e.data?.type!=='vault-home')return;const hash=e.data.hash;window.addEventListener('popstate',()=>{if(hash==='#work')document.getElementById('work')?.scrollIntoView()},{once:true});history.back()});
  window.addEventListener('popstate',e=>{if(e.state?.vaultView){preparePage().then(revealPage).catch(()=>location.reload())}else if(frame||busy)returnHome()});
@@ -271,7 +259,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const warm=()=>{prepareEngine().catch(()=>{});preparePage().catch(()=>{frame?.remove();frame=null;prepared=null})};
   entry.addEventListener('pointerenter',warm,{once:true});entry.addEventListener('touchstart',warm,{once:true,passive:true});
   window.addEventListener('load',()=>{if('requestIdleCallback'in window)requestIdleCallback(warm,{timeout:1800});else setTimeout(warm,500)},{once:true});
-  entry.addEventListener('click',e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||reduced.matches)return;e.preventDefault();run(e.currentTarget.href)});
+  entry.addEventListener('click',e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||reduced.matches)return;e.preventDefault();keyboardEntry=e.detail===0;run(e.currentTarget.href)});
  }
 })();
 

@@ -1,5 +1,1 @@
-Unzip and upload all files into your existing website root, beside index.html. Replace matching files. Keep all existing media. CNAME is included to preserve jackapplegate.com.
-
-Also unzip Xavi_Protected_Media.zip and upload BOTH .enc files into that same root. These are the encrypted videos required for playback, not optional code files.
-
-For file:// local preview, click Unlock and select both .enc files when prompted. On the live HTTPS site they load automatically.
+Merge these flat files into your existing website folder and upload the contents to the GitHub repository root. Replace matching files; keep all existing photos, videos and the two .enc files. CNAME is included. No media upload is needed for this update.

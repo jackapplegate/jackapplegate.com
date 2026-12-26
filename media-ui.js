@@ -14,14 +14,6 @@
   link.removeAttribute('target');link.setAttribute('aria-haspopup','dialog');
   link.addEventListener('click',event=>{event.preventDefault();opener=link;image.src=link.href;image.alt=link.querySelector('img').alt;dialog.showModal();document.documentElement.classList.add('photo-viewer-open');close.focus()});
  });
- if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
- const seen=new WeakSet();
- const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
-  if(!entry.isIntersecting)return;
-  entry.target.classList.add('media-enter');observer.unobserve(entry.target);
- }),{threshold:0.05});
- function observe(){document.querySelectorAll('.project-page .project-media').forEach(item=>{if(!seen.has(item)){seen.add(item);observer.observe(item)}})}
- observe();
  const privateGallery=document.getElementById('nda-videos');
- if(privateGallery)new MutationObserver(observe).observe(privateGallery,{childList:true});
+ if(privateGallery)new MutationObserver(()=>initializeMediaEntrances()).observe(privateGallery,{childList:true});
 })();
