@@ -789,3 +789,35 @@ a.nav-stats{color:inherit;text-decoration:none;cursor:pointer}
 .hero-video.loop-anchor{position:relative;inset:auto}
 .hero-video.loop-front,.hero-video.loop-buffer{animation:none;translate:none}
 .hero-video.loop-front{opacity:var(--scroll-opacity,1)}
+
+/* Round 3: keep the project grid texture behind the work, at half its prior contrast. */
+.project-page.ambient-surface:before{background-image:linear-gradient(#ffffff04 1px,transparent 1px),linear-gradient(90deg,#ffffff04 1px,transparent 1px)}
+.home-page #work.ambient-surface:before{background-image:linear-gradient(#ffffff04 1px,transparent 1px),linear-gradient(90deg,#ffffff04 1px,transparent 1px)}
+.project-page>.ambient-light{background:radial-gradient(circle 300px at var(--light-x,50%) var(--light-y,50%),#ffffff0a,transparent 75%)}
+/* Center each incomplete final row without enlarging its cards. */
+.work-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.work-grid>.project-tile{flex:0 0 calc((100% - 18px) / 4);min-width:0}
+.project-page .photo-gallery{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:12px}
+.project-page .photo-gallery>.project-media{flex:0 0 calc((100% - 24px) / 3);min-width:0}
+.project-page .photo-gallery:has(>.project-media:nth-child(2):last-child)>.project-media{flex-basis:calc((100% - 12px) / 2)}
+/* Opaque glyphs with a separate scan-line overlay avoid the old transparent-text rendering bug. */
+.nav-count-number{overflow:visible;text-shadow:0 0 12px #ffffff55,0 0 28px #ffffff24}
+.nav-count-number:before{content:'';position:absolute;inset:-12px -20px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse,#ffffff20,transparent 70%)}
+.nav-count-number:after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0px,transparent 1.5px,rgba(0,0,0,.32) 1.5px,rgba(0,0,0,.32) 2.5px,transparent 2.5px,transparent 4px);mix-blend-mode:multiply}
+.nav-count-number .digit{color:#ededed;background:none;-webkit-background-clip:border-box;background-clip:border-box;text-shadow:-.4px 0 #ff777733,.4px 0 #77bbff33,0 0 8px #ffffff66,0 0 18px #ffffff2b}
+.nav-count-number .digit-comma{color:#e0e0e0;text-shadow:0 0 8px #ffffff66}
+.nav-label{font-weight:500}
+@media(max-width:900px){.work-grid>.project-tile{flex-basis:calc((100% - 6px) / 2)}}
+@media(max-width:700px){.project-page .photo-gallery{gap:9px}.project-page .photo-gallery>.project-media,.project-page .photo-gallery:has(>.project-media:nth-child(2):last-child)>.project-media{flex-basis:calc((100% - 9px) / 2)}}
+
+/* Small media entrances and an accessible in-page photo viewer. */
+@keyframes media-enter{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+.media-enter{animation:media-enter .45s ease-out both}
+.photo-viewer{border:0;padding:0;background:transparent;color:white;width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;margin:0;overflow:hidden}
+.photo-viewer[open]{display:flex;align-items:center;justify-content:center}
+.photo-viewer::backdrop{background:rgba(0,0,0,.94)}
+.photo-viewer img{display:block;max-width:94vw;max-height:86dvh;object-fit:contain}
+.photo-viewer-close{position:absolute;z-index:1;right:max(18px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));width:48px;height:48px;border:1px solid #ffffff66;border-radius:50%;background:#111;color:#fff;font:36px/1 Arial;cursor:pointer}
+.photo-viewer-close:focus-visible{outline:2px solid white;outline-offset:4px}
+.photo-viewer-open{overflow:hidden}
+@media(prefers-reduced-motion:reduce){.media-enter{animation:none}}

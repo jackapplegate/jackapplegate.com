@@ -19,14 +19,14 @@
    for(let i=0;i<names.length;i++){
     const filename=names[i]+'.enc';let data;
     if(location.protocol==='file:')data=new Uint8Array(await selected.get(filename).arrayBuffer());
-    else{const response=await fetch(new URL(filename,document.baseURI));if(!response.ok)throw Error('download');data=new Uint8Array(await response.arrayBuffer())}
+    else{const response=await fetch(new URL(filename,document.baseURI));if(!response.ok)throw Error('Missing protected file: '+filename);data=new Uint8Array(await response.arrayBuffer())}
     const mediaKey=await crypto.subtle.importKey('raw',rawKeys.slice(i*32,(i+1)*32),{name:'AES-GCM'},false,['decrypt']);
     const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(16,28)},mediaKey,data.slice(28));
     pending.push(URL.createObjectURL(new Blob([decoded],{type:'video/mp4'})));
    }
    pending.forEach((url,index)=>{const figure=document.createElement('figure');figure.className='project-media';const video=document.createElement('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.src=url;video.setAttribute('aria-label',index?'Xavi Simons locker room film':'Xavi Simons gym film');video.addEventListener('play',()=>gallery.querySelectorAll('video').forEach(other=>{if(other!==video)other.pause()}));figure.append(video);gallery.append(figure)});
    urls.push(...pending);gallery.hidden=false;input.value='';form.hidden=true;gallery.tabIndex=-1;gallery.focus({preventScroll:true});
-  }catch(error){pending.forEach(url=>URL.revokeObjectURL(url));show(!authenticated&&error.name==='OperationError'?'incorrect password':'The media could not load. Check that both .enc files are in the website folder.',true);input.focus()}
+  }catch(error){pending.forEach(url=>URL.revokeObjectURL(url));show(!authenticated&&error.name==='OperationError'?'incorrect password':(authenticated ? 'Password accepted. '+(error.message.startsWith('Missing protected file:') ? error.message+' Upload both .enc files beside xavi-simons.html.' : 'The protected videos could not load. Upload the original two .enc files beside xavi-simons.html and try again.') : 'Unable to unlock. Please try again on HTTPS.'),true);input.focus()}
   finally{button.disabled=false}
  });
  window.addEventListener('pagehide',event=>{if(!event.persisted)urls.forEach(url=>URL.revokeObjectURL(url))});
