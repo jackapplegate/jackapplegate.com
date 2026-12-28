@@ -1,1 +1,1 @@
-Upload these files to the existing GitHub repository root, replacing matches. Keep all other files and media. Includes concise case copy, corrected Panthers credit, mobile badge wrapping, first-homepage-only intro and project-specific share photos. Clean URLs and corrected publishing configuration are preserved. Existing chat previews may remain cached; new image filenames are supplied.
+Replace matching files in the GitHub repository root. Keep all other files. Fixes clean-URL click interception and bumps script cache version. No media or styling changes.

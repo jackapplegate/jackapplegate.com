@@ -1,13 +1,10 @@
-// Home links never replay the opening animation during site navigation.
+// Mark only genuine homepage navigation; leave native link behavior intact.
 document.addEventListener('click', event => {
  const link = event.target.closest('a[href]');
  if (!link) return;
  let url; try { url = new URL(link.href, location.href); } catch (_) { return; }
- if (url.origin !== location.origin || !/\/(index\.html)?$/.test(url.pathname)) return;
+ if (url.origin !== location.origin || (url.pathname !== '/' && url.pathname !== '/index.html')) return;
  try { sessionStorage.setItem('jack-intro-seen','1'); } catch (_) {}
- if (document.body.classList.contains('home-page') && !url.hash && !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && (!link.target || link.target === '_self')) {
-  event.preventDefault(); window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
- }
 });
 // Decode images before the one-time entrance.
 function initializeMediaEntrances(scope=document) {
@@ -232,7 +229,7 @@ document.addEventListener('DOMContentLoaded', () => {
  if(embedded){
   document.body.classList.add('vault-transfer');
   document.querySelectorAll('a:not([target])').forEach(a=>a.target='_top');
-  document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const u=new URL(a.href,location.href);if(u.origin===location.origin&&/\/(index.html)?$/.test(u.pathname)){e.preventDefault();parent.postMessage({type:'vault-home',hash:u.hash},location.origin)}});
+  document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const u=new URL(a.href,location.href);if(u.origin===location.origin&&(u.pathname==='/'||u.pathname==='/index.html')){e.preventDefault();parent.postMessage({type:'vault-home',hash:u.hash},location.origin)}});
   window.revealVaultPage=markReady;
   window.vaultPagePrepared=Promise.allSettled([
    document.fonts.load('800 18px "owners-wide"'),document.fonts.load('500 11px "owners-wide"'),document.fonts.load('600 42px "owners-wide"'),document.fonts.load('400 16px "owners-wide"'),
