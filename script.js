@@ -1,3 +1,14 @@
+// Home links never replay the opening animation during site navigation.
+document.addEventListener('click', event => {
+ const link = event.target.closest('a[href]');
+ if (!link) return;
+ let url; try { url = new URL(link.href, location.href); } catch (_) { return; }
+ if (url.origin !== location.origin || !/\/(index\.html)?$/.test(url.pathname)) return;
+ try { sessionStorage.setItem('jack-intro-seen','1'); } catch (_) {}
+ if (document.body.classList.contains('home-page') && !url.hash && !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && (!link.target || link.target === '_self')) {
+  event.preventDefault(); window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ }
+});
 // Decode images before the one-time entrance.
 function initializeMediaEntrances(scope=document) {
  document.documentElement.classList.remove('grid-reveal','grid-reveal-ready');
@@ -191,7 +202,12 @@ document.addEventListener('DOMContentLoaded', () => {
 // Transform-based intro. Start after the mark decodes; fade text sooner.
 (() => {
  if(!document.body.classList.contains('home-page')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- try{if(sessionStorage.getItem('jack-intro-seen'))return;sessionStorage.setItem('jack-intro-seen','1')}catch(_){}
+ const navigation = performance.getEntriesByType('navigation')[0];
+ let internalArrival = false;
+ try { const ref = new URL(document.referrer); internalArrival = ref.hostname.replace(/^www\./,'') === location.hostname.replace(/^www\./,''); } catch (_) {}
+ let seen = false;
+ try { seen = sessionStorage.getItem('jack-intro-seen') === '1'; sessionStorage.setItem('jack-intro-seen','1'); } catch (_) {}
+ if (seen || internalArrival || (navigation && navigation.type !== 'navigate')) return;
  const overlay=document.createElement('div');overlay.className='site-intro';overlay.setAttribute('aria-hidden','true');overlay.innerHTML='<div class="intro-black"></div><div class="intro-name"><span class="brand-mark-frame"><img class="personal-mark" src="personal-logo.png" alt=""></span><strong>Jack Applegate</strong></div>';document.body.append(overlay);
  const mark=overlay.querySelector('img');const ready=mark.decode?mark.decode().catch(()=>{}):Promise.resolve();
  Promise.race([ready,new Promise(resolve=>setTimeout(resolve,300))]).then(()=>{

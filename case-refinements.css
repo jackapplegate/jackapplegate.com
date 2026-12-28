@@ -76,3 +76,8 @@
 .celtics-case .case-title-logo{height:78px;width:78px}
 @media(max-width:600px){.credential-scene{padding-top:65px}.credential-lanyard{height:110px;width:180px;top:-112px}.celtics-case .case-title-logo{width:52px;height:52px}.celtics-view-count{font-size:19px;padding:20px 8px 8px}.celtics-view-count small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.credential-card{animation:none;transform:rotateY(-16deg)}}
+
+.soflo-case .case-partner .case-handle{display:block}
+.verified-handle{display:inline-flex;align-items:center;white-space:nowrap;gap:5px}
+.verified-handle .verified-badge{flex:none;margin:0;width:1em;height:1em;vertical-align:middle}
+@media(max-width:600px){.soflo-case .case-partner .case-handle{font-size:clamp(11px,3.2vw,14px);line-height:1.7}}
