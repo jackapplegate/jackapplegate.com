@@ -5,22 +5,4 @@ plugins: []
 exclude:
   - READ_ME.txt
   - ROUTES.txt
-  - about
-  - bruins-freelance
-  - cases
-  - celtics-reel
-  - contact
-  - draftkings-case-study
-  - draftkings
-  - geno-smith
-  - hockey
-  - lil-baby-x-jaylen-brown
-  - marcus-jones
-  - miami-heat-vs-celtics
-  - nba-freelance
-  - neemias-queta
-  - soflo-case-study
-  - vault-entrance
-  - views
-  - xavi-simons
-  - celtics-case-study
+  - REPAIR_INSTRUCTIONS.txt

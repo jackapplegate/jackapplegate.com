@@ -1,0 +1,9 @@
+PUBLISHED SITE REPAIR
+
+Upload ALL files in this ZIP directly to your existing GitHub repository root, replacing matching files. Do not delete your other files or media.
+
+The critical fix is _config.yml. The previous exclusions matched filename prefixes and incorrectly removed page styles, scripts and thumbnails during the GitHub Pages build. The corrected configuration keeps those assets in the published site.
+
+This repair also includes the work-grid thumbnails and current styles/scripts. It preserves your page content, clean URLs and case studies.
+
+Wait for the GitHub Pages deployment to finish, then reload the homepage and /soflo-case-study/. A refresh before the build finishes will still show the old broken build.
