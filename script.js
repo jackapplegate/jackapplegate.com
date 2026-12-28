@@ -211,7 +211,7 @@ document.addEventListener('DOMContentLoaded', () => {
  const embedded=isVault&&window.parent!==window&&new URLSearchParams(location.search).has('vault-embed');
  let keyboardEntry=false;
  let busy=false,engineReady,prepared,frame,scene,homeScroll=0,homeTitle=document.title;
- const sourceUrl=new URL('views.html',document.baseURI);
+ const sourceUrl=new URL(location.protocol==='file:'?'views.html':'/views/',document.baseURI);
  const markReady=()=>{document.documentElement.classList.remove('vault-await');document.body.classList.remove('vault-transfer','running');document.querySelector('.views-stat-float')?.classList.add('float-enabled');setTimeout(()=>{document.body.classList.add('vault-content-ready');document.dispatchEvent(new Event('vault:ready'))},650)};
  if(embedded){
   document.body.classList.add('vault-transfer');
